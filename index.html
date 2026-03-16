@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Gestão de Estoque Inteligente</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --primary-color: #ffffff;
+            --secondary-color: #e9ecef;
+            --font-color: #212529;
+            --primary-accent: #007bff;
+            --primary-accent-hover: #0056b3;
+            --border-color: #dee2e6;
+            --border-radius: 6px;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.075);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        } 
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--font-color);
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        header h1 {
+            color: #343a40;
+            font-size: 2.25rem;
+            font-weight: 600;
+        }
+        
+        header p {
+            color: #6c757d;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        .card {
+            background-color: var(--primary-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .card h2 {
+            color: var(--font-color);
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .table-container {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left; 
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: var(--bg-color);
+            position: sticky;
+            top: 0;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        .stock-low {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .stock-ok {
+            color: #28a745;
+        }
+
+        .stock-ok::before, .stock-low::before {
+            content: '● ';
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .form-group select, .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            color: var(--font-color);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+
+        .form-group select:focus, .form-group input:focus {
+            border-color: var(--primary-accent);
+            outline: 0;
+            box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: 1px solid var(--primary-accent);
+            background-color: var(--primary-accent);
+            color: #fff;
+            cursor: pointer;
+            border-radius: var(--border-radius);
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-accent-hover);
+            border-color: var(--primary-accent-hover);
+        }
+        
+        #log-movimentacao {
+            height: 150px;
+            overflow-y: auto;
+            background-color: var(--secondary-color);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            font-size: 0.9em;
+            font-family: 'Courier New', Courier, monospace;
+            color: #ced4da;
+        }
+        
+        #log-movimentacao p {
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-group .btn {
+            background-color: transparent;
+            color: var(--primary-accent);
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header> 
+            <h1>Gestão de Estoque Inteligente</h1>
+            <p>Simulador de Operações de Logística v2.0</p>
+        </header>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>Visão Geral do Estoque</h2>
+                <div class="btn-group">
+                    <button id="btn-filtro-todos" class="btn">Mostrar Todos</button>
+                    <button id="btn-filtro-baixo" class="btn">Filtrar Estoque Baixo</button>
+                </div>
+                <div class="table-container">
+                    <table id="tabela-produtos">
+                        <thead>
+                            <tr>
+                                <th>SKU</th>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th>Saldo Atual</th>
+                                <th>Nível Mínimo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Linhas de produtos serão inseridas via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Operações de Estoque</h2>
+                <form id="form-movimentacao">
+                    <div class="form-group">
+                        <label for="produto-select">Produto (SKU)</label>
+                        <select id="produto-select" required>
+                            <!-- Opções de produtos serão inseridas via JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tipo-movimentacao">Tipo de Movimentação</label>
+                        <select id="tipo-movimentacao" required>
+                            <option value="ENTRADA">ENTRADA</option>
+                            <option value="SAIDA">SAÍDA</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="quantidade">Quantidade</label>
+                        <input type="number" id="quantidade" min="1" required>
+                    </div>
+                    <button type="submit" class="btn">Executar Movimentação</button>
+                </form>
+                
+                <h2 style="margin-top: 2rem;">Log de Movimentações</h2>
+                <div id="log-movimentacao">
+                    <p>> Log do sistema iniciado...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- SIMULAÇÃO DO BANCO DE DADOS ---
+        const categorias = [
+            { id_categoria: 1, nome: 'Periféricos' },
+            { id_categoria: 2, nome: 'Hardware' },
+            { id_categoria: 3, nome: 'Software' },
+            { id_categoria: 4, nome: 'Acessórios' }
+        ];
+
+        let produtos = [
+            { id_produto: 1, sku: 'PER-001', nome: 'Mouse Gamer RGB', id_categoria: 1, saldo_atual: 50, nivel_minimo_estoque: 15 },
+            { id_produto: 2, sku: 'PER-002', nome: 'Teclado Mecânico', id_categoria: 1, saldo_atual: 30, nivel_minimo_estoque: 10 },
+            { id_produto: 3, sku: 'HDW-001', nome: 'Placa de Vídeo RTX 4090', id_categoria: 2, saldo_atual: 8, nivel_minimo_estoque: 5 },
+            { id_produto: 4, sku: 'HDW-002', nome: 'Processador i9-13900K', id_categoria: 2, saldo_atual: 12, nivel_minimo_estoque: 10 },
+            { id_produto: 5, sku: 'SFT-001', nome: 'Licença Windows 11 Pro', id_categoria: 3, saldo_atual: 100, nivel_minimo_estoque: 20 },
+            { id_produto: 6, sku: 'PER-003', nome: 'Headset 7.1 Surround', id_categoria: 1, saldo_atual: 25, nivel_minimo_estoque: 10 },
+            { id_produto: 7, sku: 'HDW-003', nome: 'SSD NVMe 2TB', id_categoria: 2, saldo_atual: 40, nivel_minimo_estoque: 20 },
+            { id_produto: 8, sku: 'HDW-004', nome: 'Memória RAM DDR5 32GB', id_categoria: 2, saldo_atual: 18, nivel_minimo_estoque: 15 },
+            { id_produto: 9, sku: 'ACC-001', nome: 'Cabo USB-C 2m', id_categoria: 4, saldo_atual: 250, nivel_minimo_estoque: 50 }
+        ];
+
+        // --- REFERÊNCIAS DO DOM ---
+        const tabelaProdutosBody = document.querySelector('#tabela-produtos tbody');
+        const produtoSelect = document.getElementById('produto-select');
+        const formMovimentacao = document.getElementById('form-movimentacao');
+        const logMovimentacao = document.getElementById('log-movimentacao');
+        const btnFiltroTodos = document.getElementById('btn-filtro-todos');
+        const btnFiltroBaixo = document.getElementById('btn-filtro-baixo');
+
+        // --- FUNÇÕES ---
+        const getNomeCategoria = (id_categoria) => {
+            const categoria = categorias.find(c => c.id_categoria === id_categoria);
+            return categoria ? categoria.nome : 'N/A';
+        };
+
+        const renderizarTabela = (listaProdutos = produtos) => {
+            tabelaProdutosBody.innerHTML = '';
+            listaProdutos.forEach(p => {
+                const isLow = p.saldo_atual < p.nivel_minimo_estoque;
+                const row = `
+                    <tr class="${isLow ? 'stock-low' : ''}">
+                        <td>${p.sku}</td>
+                        <td>${p.nome}</td>
+                        <td>${getNomeCategoria(p.id_categoria)}</td>
+                        <td class="${isLow ? 'stock-low' : 'stock-ok'}"> ${p.saldo_atual}</td>
+                        <td>${p.nivel_minimo_estoque}</td>
+                    </tr>
+                `;
+                tabelaProdutosBody.innerHTML += row;
+            });
+        };
+
+        const carregarSelectProdutos = () => {
+            produtoSelect.innerHTML = '';
+            produtos.forEach(p => {
+                const option = `<option value="${p.id_produto}">${p.nome} (${p.sku})</option>`;
+                produtoSelect.innerHTML += option;
+            });
+        };
+        
+        const adicionarLog = (mensagem) => {
+            const timestamp = new Date().toLocaleTimeString();
+            logMovimentacao.innerHTML += `<p>> [${timestamp}] ${mensagem}</p>`;
+            logMovimentacao.scrollTop = logMovimentacao.scrollHeight;
+        };
+
+        const handleMovimentacao = (e) => {
+            e.preventDefault();
+            const idProduto = parseInt(document.getElementById('produto-select').value);
+            const tipo = document.getElementById('tipo-movimentacao').value;
+            const quantidade = parseInt(document.getElementById('quantidade').value);
+
+            const produto = produtos.find(p => p.id_produto === idProduto);
+
+            if (!produto) {
+                adicionarLog(`ERRO: Produto com ID ${idProduto} não encontrado.`);
+                return;
+            }
+
+            // Simulação do TRIGGER do banco de dados
+            if (tipo === 'ENTRADA') {
+                produto.saldo_atual += quantidade;
+                adicionarLog(`ENTRADA: ${quantidade} un. de '${produto.nome}'. Novo saldo: ${produto.saldo_atual}.`);
+            } else if (tipo === 'SAIDA') {
+                if (produto.saldo_atual >= quantidade) {
+                    produto.saldo_atual -= quantidade;
+                    adicionarLog(`SAÍDA: ${quantidade} un. de '${produto.nome}'. Novo saldo: ${produto.saldo_atual}.`);
+                } else {
+                    adicionarLog(`ERRO: Saldo insuficiente para '${produto.nome}'. Saldo: ${produto.saldo_atual}, Tentativa de saída: ${quantidade}.`);
+                    return;
+                }
+            }
+            
+            renderizarTabela();
+            formMovimentacao.reset();
+        };
+        
+        const filtrarEstoqueBaixo = () => {
+            const produtosBaixoEstoque = produtos.filter(p => p.saldo_atual < p.nivel_minimo_estoque);
+            renderizarTabela(produtosBaixoEstoque);
+            adicionarLog("RELATÓRIO: Exibindo produtos com estoque baixo.");
+        };
+        
+        const mostrarTodos = () => {
+            renderizarTabela(produtos);
+            adicionarLog("FILTRO: Exibindo todos os produtos.");
+        };
+
+        // --- INICIALIZAÇÃO ---
+        formMovimentacao.addEventListener('submit', handleMovimentacao);
+        btnFiltroTodos.addEventListener('click', mostrarTodos);
+        btnFiltroBaixo.addEventListener('click', filtrarEstoqueBaixo);
+        
+        renderizarTabela();
+        carregarSelectProdutos();
+        adicionarLog("Sistema carregado. Aguardando operações.");
+    });
+    </script>
+</body>
+</html>
